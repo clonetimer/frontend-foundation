@@ -170,7 +170,19 @@ try {
   await textButton('确定','.ant-popconfirm-buttons');
   await until(async()=> (await rowText('R1-DEVICE')).includes('停用'),'device status updated');
   assert.equal((await api('pilot/devices')).items[0].etag,'"rev-2"');
+  await until(()=>evaluate('!!document.querySelector(\'[aria-label="切换记录状态"][aria-checked="false"]:not(:disabled)\')'),'device switch reconciles disabled state');
+  // Repeated operation on the same selection must work without reselecting.
+  await click('[aria-label="切换记录状态"][aria-checked="false"]','re-enable selected device');
+  await textButton('确定','.ant-popconfirm-buttons');
+  await until(async()=> (await rowText('R1-DEVICE')).includes('启用'),'device re-enabled');
+  await until(()=>evaluate('!!document.querySelector(\'[aria-label="切换记录状态"][aria-checked="true"]:not(:disabled)\')'),'device switch reconciles enabled state');
+  await click('[aria-label="切换记录状态"][aria-checked="true"]','disable selected device again');
+  await textButton('确定','.ant-popconfirm-buttons');
+  await until(async()=> (await rowText('R1-DEVICE')).includes('停用'),'device disabled again');
+  await until(()=>evaluate('!!document.querySelector(\'[aria-label="切换记录状态"][aria-checked="false"]:not(:disabled)\')'),'device switch reconciles again');
+  assert.equal((await api('pilot/devices')).items[0].etag,'"rev-4"');
   pass('UI create and selected-row conditional PATCH');
+  pass('same selection repeated status updates and authoritative switch reconciliation');
   await fill('表格搜索','R1-DEVICE',table);
   await textButton('查询',table);
   await until(async()=> (await rowText('R1-DEVICE')).includes('停用'),'filtered row');
@@ -194,6 +206,7 @@ try {
   await textButton('确定','.ant-popconfirm-buttons');
   await until(async()=> (await rowText('浏览器验收任务')).includes('已完成'),'task status updated');
   assert.equal((await api('pilot/tasks')).items[0].status,'已完成');
+  await until(()=>evaluate('!!document.querySelector(\'[aria-label="切换记录状态"][aria-checked="false"]:not(:disabled)\')'),'completed task switch reconciles');
   await assertLayout('tasks-desktop');
   await capture('02-task-completed');
   pass('UI create related task and complete task');
@@ -215,7 +228,7 @@ try {
   assert.equal((await api('pilot/devices')).total,0);
   const audit=await api('logs/operations?pageSize=50');
   assert.deepEqual(audit.items.filter(x=>x.action.startsWith('pilot-')).map(x=>x.action).sort(),
-    ['pilot-create','pilot-create','pilot-delete','pilot-delete','pilot-status','pilot-status']);
+    ['pilot-create','pilot-create','pilot-delete','pilot-delete','pilot-status','pilot-status','pilot-status','pilot-status']);
   pass('UI deletion order and persisted audit');
   await textButton('退出系统管理');
   await until(()=>evaluate('!!document.querySelector("input[aria-label=管理账号]")'),'logout login gate');
