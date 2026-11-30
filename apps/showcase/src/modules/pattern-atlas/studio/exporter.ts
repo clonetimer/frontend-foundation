@@ -34,7 +34,8 @@ ${studioWidgetStyles}
 .atlas-export-node{min-width:0;position:relative;box-sizing:border-box}
 .atlas-export-node[style*="height"]>.atlas-export-metric,.atlas-export-node[style*="height"]>.atlas-export-panel,.atlas-export-node[style*="height"]>.atlas-export-placeholder{height:100%;min-height:0}
 .atlas-app-shell{min-height:100vh;display:flex;background:#f5f8f6;font-family:system-ui,sans-serif;color:#284237}
-.atlas-app-sidebar{width:var(--app-sidebar-width,188px);flex:0 0 var(--app-sidebar-width,188px);background:#eef5f0;border-right:1px solid #d7e5dc;padding:22px 11px}
+/* The shell also carries atlas-app-sidebar as its navigation mode. Scope the fixed width to the actual aside. */
+aside.atlas-app-sidebar{width:var(--app-sidebar-width,188px);flex:0 0 var(--app-sidebar-width,188px);background:#eef5f0;border-right:1px solid #d7e5dc;padding:22px 11px}
 .atlas-app-brand{font-size:17px;font-weight:850;margin-bottom:20px;overflow-wrap:anywhere}
 .atlas-app-nav{display:flex;flex-direction:column;gap:6px}
 .atlas-app-nav a{color:#3a6350;display:block;text-decoration:none;padding:11px 13px;border-radius:9px}

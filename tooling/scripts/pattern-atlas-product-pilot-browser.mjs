@@ -41,7 +41,7 @@ const evidence = resolve(process.env.FF_PILOT_EVIDENCE);
 const root = mkdtempSync(join(tmpdir(),'ff-r1-browser-'));
 const app = join(root,'app');
 let server, chrome, socket;
-const checks = [];
+const checks = [], layouts = [];
 const pass = id => {checks.push(id);console.log('PASS',id);};
 try {
   mkdirSync(app);
@@ -124,7 +124,25 @@ try {
   async function api(path){
     return evaluate('(async()=>{const r=await fetch('+js('/api/system/'+path)+',{cache:"no-store",credentials:"same-origin"});if(!r.ok)throw Error("HTTP "+r.status);return (await r.json()).data})()');
   }
+  async function assertLayout(name, mobile=false){
+    await evaluate('document.fonts.ready.then(()=>true)');
+    const metrics=await evaluate(`(()=>{const rect=s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {x:r.x,width:r.width,height:r.height};};return {viewport:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,shell:rect('.atlas-app-shell'),sidebar:rect('aside.atlas-app-sidebar'),main:rect('.atlas-app-main'),table:rect('.pa-studio-remote-table')};})()`);
+    layouts.push({name,mobile,...metrics});
+    // Persist measurements before asserting so a failure has diagnostic evidence.
+    mkdirSync(evidence,{recursive:true});
+    writeFileSync(join(evidence,'pilot-layout.json'),JSON.stringify(layouts,null,2)+'\n');
+    assert(metrics.viewport >= (mobile?350:1000),name+' invalid viewport');
+    assert(metrics.shell.width >= metrics.viewport-4,name+' shell collapsed: '+JSON.stringify(metrics));
+    assert(metrics.main.width >= (mobile?metrics.viewport-4:metrics.viewport-metrics.sidebar.width-4),name+' main collapsed');
+    assert(metrics.table.width >= metrics.main.width-52,name+' table collapsed');
+    assert(metrics.scrollWidth <= metrics.viewport+4,name+' page horizontal overflow');
+    assert(metrics.table.height>40,name+' table not rendered');
+    console.log('LAYOUT PASS',name,JSON.stringify(metrics));
+  }
   async function capture(name){
+    await evaluate('window.scrollTo(0,0);true');
+    await until(()=>evaluate('!document.querySelector(".ant-message-notice, .ant-popconfirm:not(.ant-popover-hidden), .ant-modal-wrap:not([style*=none])")'),'transient overlay closed',8000);
+    await pause(200);
     mkdirSync(evidence,{recursive:true});
     const shot=await call('Page.captureScreenshot',{format:'png',fromSurface:true});
     writeFileSync(join(evidence,name+'.png'),Buffer.from(shot.data,'base64'));
@@ -137,6 +155,7 @@ try {
   await fill('管理账号','r1browser');await fill('管理密码',password);
   await textButton('登录系统管理');
   await until(()=>evaluate('!!document.querySelector('+js(table)+')'),'authenticated device table');
+  await assertLayout('devices-desktop');
   pass('login gate and real session');
   await textButton('＋ 新增');
   await fill('设备编号（英文或数字）','R1-DEVICE','.ant-modal');
@@ -155,7 +174,14 @@ try {
   await fill('表格搜索','R1-DEVICE',table);
   await textButton('查询',table);
   await until(async()=> (await rowText('R1-DEVICE')).includes('停用'),'filtered row');
+  await assertLayout('devices-populated-desktop');
   await capture('01-device-status');
+  await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  await pause(200);
+  await assertLayout('devices-mobile',true);
+  await capture('03-device-mobile');
+  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await pause(200);
   await navigate('pilot-tasks');
   await textButton('＋ 新增');
   await fill('关联设备编号','R1-DEVICE','.ant-modal');
@@ -168,6 +194,7 @@ try {
   await textButton('确定','.ant-popconfirm-buttons');
   await until(async()=> (await rowText('浏览器验收任务')).includes('已完成'),'task status updated');
   assert.equal((await api('pilot/tasks')).items[0].status,'已完成');
+  await assertLayout('tasks-desktop');
   await capture('02-task-completed');
   pass('UI create related task and complete task');
   await navigate('pilot-devices');
@@ -196,7 +223,7 @@ try {
   assert.equal(exceptions.length,0,'Unexpected browser exceptions');
   pass('logout revokes session');
   mkdirSync(evidence,{recursive:true});
-  writeFileSync(join(evidence,'pilot-browser.json'),JSON.stringify({status:'AUTOMATED_PASS',sourceCommit:process.env.GITHUB_SHA||'local',platform:process.platform,checks},null,2)+'\n');
+  writeFileSync(join(evidence,'pilot-browser.json'),JSON.stringify({status:'AUTOMATED_PASS',sourceCommit:process.env.GITHUB_SHA||'local',platform:process.platform,checks,layouts},null,2)+'\n');
 } finally {
   socket?.close();
   try {await stop(chrome,true);} finally {

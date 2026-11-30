@@ -42,6 +42,10 @@ describe('Product R1 equipment/task pilot', () => {
       expect(page).toContain('<StudioRecordWidget kind={"management-actions"}');
       expect(page).not.toContain('<WidgetPreview kind={"management-actions"}');
     }
+    // Sidebar mode and the actual aside share a class; never apply fixed width to the shell.
+    const css = files.find(f => f.name === 'studio-effects.css')!.text;
+    expect(css).toContain('aside.atlas-app-sidebar{width:var(--app-sidebar-width,188px)');
+    expect(css).not.toMatch(/(?:^|\n)\.atlas-app-sidebar\{width:/);
     const permissionFile = files.find(f => f.name === 'management/page-permissions.json');
     expect(JSON.parse(permissionFile!.text).pages.map((p: {id:string}) => p.id)).toEqual(['pilot-devices','pilot-tasks']);
     expect(serializeStudioDocument(parseStudioFile(files.find(f => f.name === 'atlas.studio.json')!.text))).toBe(serializeStudioDocument(document));

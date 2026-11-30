@@ -93,3 +93,10 @@ pnpm dev:studio
 - 已入库前四轮累计 19 个文件，创建 [Draft PR #90](https://github.com/clonetimer/frontend-foundation/pull/90)，未合并 main。
 - 源码审查发现：导出器把 `management-actions` 渲染成无记录上下文的普通 WidgetPreview，导致依赖当前表格记录的状态/角色/人员操作不可用。复用既有 StudioRecordWidget，不修改底层协议；补充设备任务及系统管理页面的生成源码断言。
 - 产品专用 Chromium 验收在现有双平台独立构建任务中执行，使用实际导出并编译的 React、实际随包 Python 服务和随机临时管理员。通过真实页面完成登录、创建设备与关联任务、状态切换、关联删除冲突、按序删除、审计读取和退出；证据独立归档，不发布测试数据库或凭据。浏览器门禁尚待远程执行，不等于人工签收。
+
+## 10. P2 视觉验收纠偏（第六轮）
+
+- `3eb0ef18`：六条工作流 success；PR 测试合并提交 `708fcc0d60fe3da2cb4c508f471279170dfb0636` 与 HEAD 的 Git tree 同为 `4b59591929fbdc4499c8c85a31b43a2bfadddf1f`。双平台各 12 项领域/HTTP 测试、2 项导出合同、4 项真实制品 HTTP、6 项浏览器业务操作均通过。[CI 浏览器日志和证据](https://github.com/clonetimer/frontend-foundation/actions/runs/46391143953)。
+- 直接下载并审查浏览器制品截图（Windows 15363716223、Linux 15364930103，SHA-256 与 GitHub digest 一致）发现两端布局严重挤压；Linux 另有缺字问题。功能绿不等于视觉合格，旧制品不作为用户试用包。
+- 根因：外层 shell 与实际侧栏共用 atlas-app-sidebar 类，固定宽度 CSS 误作用于整个外层。对已构建 CSS 和对应 DOM 的离线 Chromium 最小复现，1440px 外层宽 188→1440px，表格宽 0→1208px；390px 下表格宽 346px，无文档横向溢出。这里是隔离布局合同验证，不冒充重新构建的完整应用。实际应用本地回环导航被当前执行环境浏览器策略阻止。
+- 修复仅收窄侧栏 CSS 选择器；产品浏览器测试新增实际页面 desktop/mobile 尺寸门禁、截图前等待临时反馈消失、布局度量 JSON；Linux CI 安装 CJK 字体。新 HEAD 完整构建和截图复验未通过前保持 Draft/HOLD；不扩充功能，不合并或发布 RC2。
