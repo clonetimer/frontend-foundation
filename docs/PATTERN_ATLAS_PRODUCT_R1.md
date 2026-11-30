@@ -1,7 +1,7 @@
 # Pattern Atlas Studio · 产品化收敛计划 R1
 
 日期：2026-11-30。基准主干：`ee8cdc8212ffdd7fa184a14bb43d075569b74967`。
-状态：编辑器归档/启动改进、首个业务示范及系统管理维护的本地合同和 HTTP 验收已形成候选补丁；未入库，未构建或发布 RC2，未取得人工签收。
+状态：P0-A 至 P0-D 累计候选已提交独立分支并建立 Draft PR #90；尚未合并 main、未发布 RC2、未取得人工签收。以 PR 当前精确 HEAD 实际门禁为准。
 
 ## 1. 产品定义与边界
 
@@ -87,3 +87,9 @@ pnpm dev:studio
 - Linux 本地实际 WSGI/HTTP + SQLite 12/12 PASS，原管理服务三份源码 Git blob SHA 一致，静态前端为 HTTP 测试 fixture。未执行实际 Studio 生产构建、Windows 实机或真实浏览器交互；没有使用生产数据。
 - `Product R1 pilot contract` 双平台新增实际 Studio 解析/导出 ZIP、独立 npm 构建、实际导出管理服务字节一致性、HTTP/备份恢复测试和无测试数据库的候选制品归档；RC2 手动归档检查增加四项 R1 精确 SHA 门禁。工作流在远程执行前不能算 PASS。
 - 下一阶段只处理实际构建和浏览器操作发现的 P0/P1 问题，完成用户试用签收。正式 Stable 继续 HOLD，遵循 #29；未授权 GitHub 写入不重复积累与主线无关的功能。
+
+## 9. P1 独立应用操作闭环（第五轮）
+
+- 已入库前四轮累计 19 个文件，创建 [Draft PR #90](https://github.com/clonetimer/frontend-foundation/pull/90)，未合并 main。
+- 源码审查发现：导出器把 `management-actions` 渲染成无记录上下文的普通 WidgetPreview，导致依赖当前表格记录的状态/角色/人员操作不可用。复用既有 StudioRecordWidget，不修改底层协议；补充设备任务及系统管理页面的生成源码断言。
+- 产品专用 Chromium 验收在现有双平台独立构建任务中执行，使用实际导出并编译的 React、实际随包 Python 服务和随机临时管理员。通过真实页面完成登录、创建设备与关联任务、状态切换、关联删除冲突、按序删除、审计读取和退出；证据独立归档，不发布测试数据库或凭据。浏览器门禁尚待远程执行，不等于人工签收。

@@ -6,7 +6,7 @@ on:
       - 'services/management/**'
       - '.github/workflows/product-r1-pilot.yml'
       - 'apps/showcase/src/modules/pattern-atlas/**'
-      - 'tooling/scripts/pattern-atlas-product-pilot-export.mjs'
+      - 'tooling/scripts/pattern-atlas-product-pilot-*.mjs'
       - 'packages/**'
       - 'pnpm-lock.yaml'
   push:
@@ -16,7 +16,7 @@ on:
       - 'services/management/**'
       - '.github/workflows/product-r1-pilot.yml'
       - 'apps/showcase/src/modules/pattern-atlas/**'
-      - 'tooling/scripts/pattern-atlas-product-pilot-export.mjs'
+      - 'tooling/scripts/pattern-atlas-product-pilot-*.mjs'
       - 'packages/**'
       - 'pnpm-lock.yaml'
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -82,6 +82,30 @@ jobs:
         env:
           FF_PILOT_BUILT_EXPORT: ${{ runner.temp }}/ff-r1-export
         run: python -m unittest discover -s examples/product-r1-pilot -p test_pilot_http.py -v
+      - name: Find isolated Chrome for product UI acceptance
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            CHROME='C:\Program Files\Google\Chrome\Application\chrome.exe'
+            test -f "$CHROME"
+          else
+            CHROME=$(command -v google-chrome || command -v chromium || true)
+            test -n "$CHROME"
+          fi
+          echo "CHROMIUM_BIN=$CHROME" >> "$GITHUB_ENV"
+      - name: Real browser operation of compiled pilot and shipped backend
+        env:
+          FF_PILOT_BUILT_EXPORT: ${{ runner.temp }}/ff-r1-export
+          FF_PILOT_EVIDENCE: ${{ runner.temp }}/ff-r1-browser-evidence
+        run: node tooling/scripts/pattern-atlas-product-pilot-browser.mjs
+      - name: Preserve product UI evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ff-r1-browser-${{ matrix.os }}-${{ github.sha }}
+          path: ${{ runner.temp }}/ff-r1-browser-evidence/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Verify prepared export without creating a database
         working-directory: ${{ runner.temp }}/ff-r1-export
         run: python management/pilot_server.py --check-only

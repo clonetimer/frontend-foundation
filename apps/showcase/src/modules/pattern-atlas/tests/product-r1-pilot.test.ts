@@ -36,6 +36,12 @@ describe('Product R1 equipment/task pilot', () => {
     for (const name of ['pages/pilot-devices.tsx','pages/pilot-tasks.tsx','management/server.py','management/db.py','management/maintenance.py','atlas.studio.json','management/page-permissions.json','system-management-actions.tsx']) {
       expect(files.some(file => file.name === name), name).toBe(true);
     }
+    // A plain WidgetPreview has no selected record context in an independent export.
+    for (const id of ['pilot-devices','pilot-tasks']) {
+      const page = files.find(f => f.name === 'pages/' + id + '.tsx')!.text;
+      expect(page).toContain('<StudioRecordWidget kind={"management-actions"}');
+      expect(page).not.toContain('<WidgetPreview kind={"management-actions"}');
+    }
     const permissionFile = files.find(f => f.name === 'management/page-permissions.json');
     expect(JSON.parse(permissionFile!.text).pages.map((p: {id:string}) => p.id)).toEqual(['pilot-devices','pilot-tasks']);
     expect(serializeStudioDocument(parseStudioFile(files.find(f => f.name === 'atlas.studio.json')!.text))).toBe(serializeStudioDocument(document));
