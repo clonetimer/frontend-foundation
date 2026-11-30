@@ -1,0 +1,99 @@
+name: Product R1 pilot contract
+on:
+  pull_request:
+    paths:
+      - 'examples/product-r1-pilot/**'
+      - 'services/management/**'
+      - '.github/workflows/product-r1-pilot.yml'
+      - 'apps/showcase/src/modules/pattern-atlas/**'
+      - 'tooling/scripts/pattern-atlas-product-pilot-export.mjs'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+  push:
+    branches: [main]
+    paths:
+      - 'examples/product-r1-pilot/**'
+      - 'services/management/**'
+      - '.github/workflows/product-r1-pilot.yml'
+      - 'apps/showcase/src/modules/pattern-atlas/**'
+      - 'tooling/scripts/pattern-atlas-product-pilot-export.mjs'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  business-contract:
+    name: R1 pilot HTTP · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Real SQLite domain, WSGI, HTTP and restore with static fixture
+        run: python -m unittest discover -s examples/product-r1-pilot -v
+  standalone-build:
+    name: R1 pilot standalone build · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.7.0
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - name: Actual Studio import/export and shared source contract
+        run: pnpm --filter @foundation/showcase exec vitest run src/modules/pattern-atlas/tests/product-r1-pilot.test.ts
+      - name: Produce and extract actual Studio ZIP
+        env:
+          FF_PILOT_ZIP: ${{ runner.temp }}/ff-r1-export.zip
+        run: |
+          node tooling/scripts/pattern-atlas-product-pilot-export.mjs
+          python -m zipfile -e "${{ runner.temp }}/ff-r1-export.zip" "${{ runner.temp }}/ff-r1-export"
+      - name: Prepare the actual export (no DB created)
+        run: python examples/product-r1-pilot/prepare_pilot.py "${{ runner.temp }}/ff-r1-export"
+      - name: Clean independent npm install
+        working-directory: ${{ runner.temp }}/ff-r1-export
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Compile actual independent React app
+        working-directory: ${{ runner.temp }}/ff-r1-export
+        run: npm run build
+      - name: HTTP lifecycle using the actual compiled export and its shipped backend
+        env:
+          FF_PILOT_BUILT_EXPORT: ${{ runner.temp }}/ff-r1-export
+        run: python -m unittest discover -s examples/product-r1-pilot -p test_pilot_http.py -v
+      - name: Verify prepared export without creating a database
+        working-directory: ${{ runner.temp }}/ff-r1-export
+        run: python management/pilot_server.py --check-only
+      - name: Preserve raw generated project and compiled candidate (no test DB)
+        uses: actions/upload-artifact@v7
+        with:
+          name: ff-r1-pilot-${{ matrix.os }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ff-r1-export.zip
+            ${{ runner.temp }}/ff-r1-export/**
+            !${{ runner.temp }}/ff-r1-export/node_modules/**
+            !${{ runner.temp }}/ff-r1-export/management/instance/**
+            !${{ runner.temp }}/ff-r1-export/**/__pycache__/**
+          if-no-files-found: error
+          retention-days: 30
