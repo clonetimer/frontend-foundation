@@ -76,7 +76,10 @@ describe('system-management privileged interactions', () => {
     expect(files.find((f) => f.name === 'studio-widget-preview.tsx')?.text).toBe(exportedWidgetPreview);
     expect(files.find((f) => f.name === 'widgets.ts')?.text).toBe(exportedWidgetCatalog);
     expect(exportedSystemManagementActions).toBe(readFileSync(new URL('../studio/system-management-actions.tsx', import.meta.url), 'utf8'));
-    expect(files.find((f) => f.name === 'pages/system-roles.tsx')?.text).toContain('role-users');
+    const roles = files.find((f) => f.name === 'pages/system-roles.tsx')?.text;
+    expect(roles).toContain('role-users');
+    expect(roles).toContain('<StudioRecordWidget kind={"management-actions"}');
+    expect(roles).not.toContain('<WidgetPreview kind={"management-actions"}');
     expect(files.find((f) => f.name === 'pages/system-menus.tsx')?.text).toContain('menu-tree');
   });
 });

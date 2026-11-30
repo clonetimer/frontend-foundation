@@ -61,7 +61,7 @@ export function parseManagementAssignment(payload: unknown): { ids: string[]; et
   return { ids, etag: data.etag };
 }
 async function requestJson(url: string, signal?: AbortSignal): Promise<unknown> {
-  const res = await fetch(url, { method: 'GET', credentials: 'same-origin', ...(signal ? { signal } : {}) });
+  const res = await fetch(url, { method: 'GET', credentials: 'same-origin', cache: 'no-store', ...(signal ? { signal } : {}) });
   if (!res.ok) throw new Error('读取失败：HTTP ' + res.status);
   const raw = await res.text();
   if (raw.length > 120000) throw new Error('后端响应超过 120 KB。');
@@ -119,10 +119,51 @@ export function SystemManagementAction({ props, live, recordSelection }: {
   const field = typeof props.statusField === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(props.statusField) ? props.statusField : 'status';
   const active = typeof props.activeValue === 'string' ? props.activeValue : 'enabled';
   const inactive = typeof props.inactiveValue === 'string' ? props.inactiveValue : 'disabled';
-  const selectedStatus = recordSelection?.selected?.[field];
+  // A table refresh does not update its selected detail snapshot. Read the status
+  // independently from the authoritative detail endpoint, including after writes.
+  // Never show or permit a toggle using a stale value while reconciliation is pending.
+  const [statusRevision, setStatusRevision] = useState(0);
+  const [statusRead, setStatusRead] = useState<{
+    key: string; revision: number; selection: Record<string, unknown>; value: string | null; error: string;
+  } | null>(null);
+  const selectedRecord = recordSelection?.selected ?? null;
+  const statusKey = JSON.stringify([id, detailUrl, field, active, inactive]);
+  const currentStatusRead = statusRead?.key === statusKey && statusRead.revision === statusRevision &&
+    statusRead.selection === selectedRecord ? statusRead : null;
+  const selectedStatus = currentStatusRead?.value;
   const validStatus = typeof selectedStatus === 'string' && active !== inactive &&
     active.length > 0 && inactive.length > 0 && [active, inactive].includes(selectedStatus);
   const checked = selectedStatus === active;
+  useEffect(() => {
+    if (!isStatus || !live) return;
+    const refresh = () => setStatusRevision((value) => value + 1);
+    window.addEventListener('atlas:records-refresh', refresh);
+    return () => window.removeEventListener('atlas:records-refresh', refresh);
+  }, [isStatus, live]);
+  useEffect(() => {
+    if (!isStatus || !enabled || !detailUrl || !selectedRecord) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let disposed = false;
+    const load = async () => {
+      try {
+        const response = await requestJson(detailUrl, controller.signal);
+        const data = object(response) && object(response.data) ? response.data : null;
+        if (!data || !strongEtag(data.etag) || (goodId(data.id) && String(data.id) !== id))
+          throw new Error('状态详情或版本无效');
+        const value = data[field];
+        if (typeof value !== 'string' || active === inactive || !active || !inactive ||
+          ![active, inactive].includes(value)) throw new Error('后端状态不属于启用／停用值');
+        if (!disposed && !controller.signal.aborted)
+          setStatusRead({ key: statusKey, revision: statusRevision, selection: selectedRecord, value, error: '' });
+      } catch (reason) {
+        if (!disposed) setStatusRead({ key: statusKey, revision: statusRevision, selection: selectedRecord,
+          value: null, error: controller.signal.aborted ? '状态读取超时' : reason instanceof Error ? reason.message : '状态读取失败' });
+      } finally { clearTimeout(timer); }
+    };
+    void load();
+    return () => { disposed = true; clearTimeout(timer); controller.abort(); };
+  }, [isStatus, enabled, detailUrl, selectedRecord, statusKey, statusRevision, id, field, active, inactive]);
   const selectedName = String(recordSelection?.selected?.name ?? recordSelection?.selected?.title ?? id).slice(0, 100);
 
   useEffect(() => {
@@ -209,12 +250,13 @@ export function SystemManagementAction({ props, live, recordSelection }: {
     mode === 'menu-tree' ? '菜单权限树' : isReset ? '重置人员密码' : '启用状态';
   if (isStatus) return <div className="pa-studio-rich pa-system-action" data-system-action="status">
     <Space wrap><strong>{title}</strong><span>选中：{readySelection ? selectedName : '无'}</span>
-      <Popconfirm title={'确定将此记录' + (checked ? '停用' : '启用') + '？'} description="将向后端发送一次带 If-Match 的 PATCH 请求。" onConfirm={() => void toggleStatus()} okText="确定" cancelText="取消">
-        <Switch checked={checked} disabled={!enabled || !validStatus || busy} loading={busy} aria-label="切换记录状态"/>
-      </Popconfirm>
+      {validStatus ? <Popconfirm title={'确定将此记录' + (checked ? '停用' : '启用') + '？'} description="将向后端发送一次带 If-Match 的 PATCH 请求。" onConfirm={() => void toggleStatus()} okText="确定" cancelText="取消">
+        <Switch checked={checked} disabled={!enabled || busy} loading={busy} aria-label="切换记录状态"/>
+      </Popconfirm> : enabled && !currentStatusRead ? <span role="status">正在核对状态…</span> : null}
     </Space>
     {!configured ? <small>请配置详情 GET 和状态 PATCH 地址；必须从后端取得强 ETag。</small> :
-      !validStatus && readySelection ? <small>当前状态不属于启用／停用值，请核对映射后再操作。</small> : null}
+      enabled && currentStatusRead?.error ? <Alert type="warning" showIcon message={currentStatusRead.error}
+        action={<Button size="small" onClick={() => setStatusRevision((value) => value + 1)}>重新核对</Button>}/> : null}
     {error ? <Alert type="error" showIcon message={error}/> : null}
   </div>;
 

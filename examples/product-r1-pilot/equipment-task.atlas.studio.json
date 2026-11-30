@@ -1,0 +1,340 @@
+{
+  "format": "pattern-atlas-studio",
+  "version": 1,
+  "blueprint": {
+    "schemaVersion": 1,
+    "project": {
+      "id": "equipment-task-pilot",
+      "packageName": "equipment-task-pilot",
+      "title": "设备与任务管理工作台"
+    },
+    "foundation": {
+      "version": "0.21.0",
+      "profile": "management",
+      "shell": "workspace",
+      "router": "browser",
+      "deployment": "none",
+      "contract": "none"
+    },
+    "theme": {
+      "primaryColor": "#1677ff",
+      "layout": {
+        "contentPadding": 20
+      }
+    },
+    "navigation": {
+      "items": [
+        {
+          "target": "pilot-devices",
+          "label": "设备管理",
+          "order": 0
+        },
+        {
+          "target": "pilot-tasks",
+          "label": "任务管理",
+          "order": 1
+        }
+      ]
+    },
+    "pages": [
+      {
+        "id": "pilot-devices",
+        "title": "设备管理",
+        "pattern": "dashboard",
+        "composition": {
+          "id": "pilotRoot",
+          "type": "stack",
+          "kind": "layout",
+          "props": {
+            "gap": 16
+          },
+          "children": [
+            {
+              "id": "heading",
+              "type": "text",
+              "kind": "widget",
+              "props": {
+                "text": "设备管理",
+                "variant": "title"
+              }
+            },
+            {
+              "id": "note",
+              "type": "text",
+              "kind": "widget",
+              "props": {
+                "text": "登记设备并管理启停状态；已关联任务的设备不能删除。",
+                "variant": "secondary"
+              }
+            },
+            {
+              "id": "actions",
+              "type": "grid",
+              "kind": "layout",
+              "props": {
+                "columns": 2,
+                "gap": 12
+              },
+              "children": [
+                {
+                  "id": "create",
+                  "type": "placeholder",
+                  "kind": "widget",
+                  "props": {
+                    "title": "新增记录",
+                    "description": "连接独立试用应用的同源服务后使用"
+                  }
+                },
+                {
+                  "id": "status",
+                  "type": "placeholder",
+                  "kind": "widget",
+                  "props": {
+                    "title": "切换状态",
+                    "description": "连接独立试用应用的同源服务后使用"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "table",
+              "type": "placeholder",
+              "kind": "widget",
+              "props": {
+                "title": "设备管理列表",
+                "description": "连接独立试用应用的同源服务后使用"
+              }
+            }
+          ]
+        },
+        "index": true
+      },
+      {
+        "id": "pilot-tasks",
+        "title": "任务管理",
+        "pattern": "dashboard",
+        "composition": {
+          "id": "pilotRoot",
+          "type": "stack",
+          "kind": "layout",
+          "props": {
+            "gap": 16
+          },
+          "children": [
+            {
+              "id": "heading",
+              "type": "text",
+              "kind": "widget",
+              "props": {
+                "text": "任务管理",
+                "variant": "title"
+              }
+            },
+            {
+              "id": "note",
+              "type": "text",
+              "kind": "widget",
+              "props": {
+                "text": "先登记设备，再按设备编号创建任务。状态控件启用表示进行中，停用表示已完成。",
+                "variant": "secondary"
+              }
+            },
+            {
+              "id": "actions",
+              "type": "grid",
+              "kind": "layout",
+              "props": {
+                "columns": 2,
+                "gap": 12
+              },
+              "children": [
+                {
+                  "id": "create",
+                  "type": "placeholder",
+                  "kind": "widget",
+                  "props": {
+                    "title": "新增记录",
+                    "description": "连接独立试用应用的同源服务后使用"
+                  }
+                },
+                {
+                  "id": "status",
+                  "type": "placeholder",
+                  "kind": "widget",
+                  "props": {
+                    "title": "切换状态",
+                    "description": "连接独立试用应用的同源服务后使用"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "table",
+              "type": "placeholder",
+              "kind": "widget",
+              "props": {
+                "title": "任务管理列表",
+                "description": "连接独立试用应用的同源服务后使用"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "resources": []
+  },
+  "design": {
+    "accent": "jade",
+    "surface": "light",
+    "density": "comfortable",
+    "radius": "soft",
+    "motion": "system",
+    "speed": "normal",
+    "font": "sans",
+    "typeScale": "regular",
+    "spacing": "balanced",
+    "elevation": "soft"
+  },
+  "decorations": {
+    "pilot-devices:table": {
+      "widgetKind": "table",
+      "widgetProps": {
+        "title": "设备管理",
+        "items": [],
+        "sourceId": "pilot-devices",
+        "pageSize": 10,
+        "tableColumns": "code|设备编号\nname|设备名称\nowner|负责人\nstatus|状态",
+        "deleteEtagField": "etag",
+        "idField": "id"
+      }
+    },
+    "pilot-devices:create": {
+      "widgetKind": "modal",
+      "widgetProps": {
+        "title": "新增设备",
+        "triggerText": "＋ 新增",
+        "description": "使用隔离试用数据库，管理员提交。",
+        "formFields": "code|设备编号（英文或数字）|text|required\nname|设备名称|text|required\nowner|负责人|text|required",
+        "submitUrl": "",
+        "sourceId": "pilot-devices",
+        "formMode": "create",
+        "submitMethod": "POST",
+        "okText": "确认新增",
+        "cancelText": "取消"
+      }
+    },
+    "pilot-devices:status": {
+      "widgetKind": "management-actions",
+      "widgetProps": {
+        "title": "切换状态",
+        "actionMode": "status",
+        "detailUrl": "/api/system/pilot/devices/{id}",
+        "submitUrl": "/api/system/pilot/devices/{id}",
+        "statusField": "status",
+        "activeValue": "启用",
+        "inactiveValue": "停用"
+      }
+    },
+    "pilot-tasks:table": {
+      "widgetKind": "table",
+      "widgetProps": {
+        "title": "任务管理",
+        "items": [],
+        "sourceId": "pilot-tasks",
+        "pageSize": 10,
+        "tableColumns": "deviceCode|关联设备编号\nname|任务名称\nowner|负责人\nstatus|状态",
+        "deleteEtagField": "etag",
+        "idField": "id"
+      }
+    },
+    "pilot-tasks:create": {
+      "widgetKind": "modal",
+      "widgetProps": {
+        "title": "新增任务",
+        "triggerText": "＋ 新增",
+        "description": "使用隔离试用数据库，管理员提交。",
+        "formFields": "deviceCode|关联设备编号|text|required\nname|任务名称|text|required\nowner|负责人|text|required",
+        "submitUrl": "",
+        "sourceId": "pilot-tasks",
+        "formMode": "create",
+        "submitMethod": "POST",
+        "okText": "确认新增",
+        "cancelText": "取消"
+      }
+    },
+    "pilot-tasks:status": {
+      "widgetKind": "management-actions",
+      "widgetProps": {
+        "title": "切换状态",
+        "actionMode": "status",
+        "detailUrl": "/api/system/pilot/tasks/{id}",
+        "submitUrl": "/api/system/pilot/tasks/{id}",
+        "statusField": "status",
+        "activeValue": "进行中",
+        "inactiveValue": "已完成"
+      }
+    }
+  },
+  "shell": {
+    "navigation": "sidebar",
+    "sidebarWidth": 188
+  },
+  "dataSources": [
+    {
+      "id": "pilot-devices",
+      "name": "设备管理",
+      "listUrl": "/api/system/pilot/devices",
+      "detailUrl": "/api/system/pilot/devices/{id}",
+      "saveUrl": "",
+      "createUrl": "/api/system/pilot/devices",
+      "deleteUrl": "/api/system/pilot/devices/{id}",
+      "itemsPath": "data.items",
+      "detailPath": "data.item",
+      "totalPath": "data.total",
+      "idField": "id",
+      "labelField": "name",
+      "pageSize": 10,
+      "paginationMode": "server",
+      "pageParam": "page",
+      "sizeParam": "pageSize",
+      "searchParam": "search",
+      "filterField": "status",
+      "filterParam": "filter",
+      "filterValues": [
+        "启用",
+        "停用"
+      ],
+      "sortField": "name",
+      "sortParam": "sort",
+      "sortDirectionParam": "order"
+    },
+    {
+      "id": "pilot-tasks",
+      "name": "任务管理",
+      "listUrl": "/api/system/pilot/tasks",
+      "detailUrl": "/api/system/pilot/tasks/{id}",
+      "saveUrl": "",
+      "createUrl": "/api/system/pilot/tasks",
+      "deleteUrl": "/api/system/pilot/tasks/{id}",
+      "itemsPath": "data.items",
+      "detailPath": "data.item",
+      "totalPath": "data.total",
+      "idField": "id",
+      "labelField": "name",
+      "pageSize": 10,
+      "paginationMode": "server",
+      "pageParam": "page",
+      "sizeParam": "pageSize",
+      "searchParam": "search",
+      "filterField": "status",
+      "filterParam": "filter",
+      "filterValues": [
+        "进行中",
+        "已完成"
+      ],
+      "sortField": "name",
+      "sortParam": "sort",
+      "sortDirectionParam": "order"
+    }
+  ]
+}

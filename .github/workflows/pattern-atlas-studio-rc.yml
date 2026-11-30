@@ -48,6 +48,8 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
+      - name: Test candidate packaging and launcher contract (isolated fixture)
+        run: node --test tooling/scripts/pattern-atlas-studio-rc-launch.test.mjs
       - name: Find isolated Windows/Linux Chrome binary
         shell: bash
         run: |
